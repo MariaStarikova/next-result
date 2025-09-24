@@ -1,4 +1,4 @@
-import { CreateEventSchema, JoinEventSchema } from '@/shared/api';
+import { CreateEventSchema, JoinEventSchema, UpdateEventSchema } from '@/shared/api';
 import { prisma } from '../db';
 import { isAuth, procedure, router } from '../trpc';
 import { z } from 'zod';
@@ -27,9 +27,11 @@ export const eventRouter = router({
       return prisma.event.findUnique({
         where: input,
         select: {
+          id: true,
           title: true,
           description: true,
           date: true,
+          authorId: true,
           participations: {
             select: {
               user: {
@@ -75,6 +77,26 @@ export const eventRouter = router({
             userId: user.id
           }
         }
+      });
+    }),
+  update: procedure
+    .input(UpdateEventSchema)
+    .use(isAuth)
+    .mutation(async ({ input, ctx: { user } }) => {
+      const { id, ...updateData } = input;
+
+      const event = await prisma.event.findUnique({
+        where: { id },
+        select: { authorId: true }
+      });
+
+      if (!event || event.authorId !== user.id) {
+        throw new Error('Вы не можете редактировать это событие');
+      }
+
+      return prisma.event.update({
+        where: { id },
+        data: updateData
       });
     })
 });
