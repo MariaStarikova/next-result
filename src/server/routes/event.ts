@@ -1,25 +1,25 @@
-import { CreateEventSchema, JoinEventSchema } from "@/shared/api";
-import { prisma } from "../db";
-import { isAuth, procedure, router } from "../trpc";
-import { z } from "zod";
+import { CreateEventSchema, JoinEventSchema, UpdateEventSchema } from '@/shared/api';
+import { prisma } from '../db';
+import { isAuth, procedure, router } from '../trpc';
+import { z } from 'zod';
 
 export const eventRouter = router({
   findMany: procedure.query(async ({ ctx: { user } }) => {
     const events = await prisma.event.findMany({
       include: {
-        participations: true,
-      },
+        participations: true
+      }
     });
 
     return events.map(({ participations, ...event }) => ({
       ...event,
-      isJoined: participations.some(({ userId }) => userId === user?.id),
+      isJoined: participations.some(({ userId }) => userId === user?.id)
     }));
   }),
   findUnique: procedure
     .input(
       z.object({
-        id: z.number(),
+        id: z.number()
       })
     )
     .use(isAuth)
@@ -27,19 +27,21 @@ export const eventRouter = router({
       return prisma.event.findUnique({
         where: input,
         select: {
+          id: true,
           title: true,
           description: true,
           date: true,
+          authorId: true,
           participations: {
             select: {
               user: {
                 select: {
-                  name: true,
-                },
-              },
-            },
-          },
-        },
+                  name: true
+                }
+              }
+            }
+          }
+        }
       });
     }),
   create: procedure
@@ -49,8 +51,8 @@ export const eventRouter = router({
       return prisma.event.create({
         data: {
           authorId: user.id,
-          ...input,
-        },
+          ...input
+        }
       });
     }),
   join: procedure
@@ -60,8 +62,41 @@ export const eventRouter = router({
       return prisma.participation.create({
         data: {
           eventId: input.id,
-          userId: user.id,
-        },
+          userId: user.id
+        }
       });
     }),
+  leave: procedure
+    .input(z.object({ id: z.number() }))
+    .use(isAuth)
+    .mutation(async ({ input, ctx: { user } }) => {
+      return prisma.participation.delete({
+        where: {
+          userId_eventId: {
+            eventId: input.id,
+            userId: user.id
+          }
+        }
+      });
+    }),
+  update: procedure
+    .input(UpdateEventSchema)
+    .use(isAuth)
+    .mutation(async ({ input, ctx: { user } }) => {
+      const { id, ...updateData } = input;
+
+      const event = await prisma.event.findUnique({
+        where: { id },
+        select: { authorId: true }
+      });
+
+      if (!event || event.authorId !== user.id) {
+        throw new Error('Вы не можете редактировать это событие');
+      }
+
+      return prisma.event.update({
+        where: { id },
+        data: updateData
+      });
+    })
 });
