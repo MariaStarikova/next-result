@@ -1,19 +1,25 @@
-import { CreateEventForm } from "@/features/create-event";
-import { CreateEventSchema, trpc } from "@/shared/api";
-import { useRouter } from "next/router";
+import { useRouter } from 'next/router';
+import { EventForm } from '@/shared/ui/form';
 
 export default function CreateEvent() {
   const router = useRouter();
 
-  const { mutate } = trpc.event.create.useMutation({
-    onSuccess: (data) => {
-      router.push(`/events/${data.id}`);
-    },
-  });
-
-  const handleSubmit = (data: CreateEventSchema) => {
-    mutate(data);
+  const handleSuccess = (newEventId?: number) => {
+    if (newEventId) {
+      router.push(`/events/${newEventId}`);
+    } else {
+      router.push('/');
+    }
   };
 
-  return <CreateEventForm onSubmit={handleSubmit} />;
+  const handleCancel = () => {
+    router.back();
+  };
+
+  return (
+    <div className="max-w-xl mx-auto py-8">
+      <h1 className="text-2xl font-bold mb-6">Создать мероприятие</h1>
+      <EventForm mode="create" onSuccess={id => handleSuccess(id)} onCancel={handleCancel} />
+    </div>
+  );
 }

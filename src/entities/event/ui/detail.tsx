@@ -1,7 +1,7 @@
 import { RouterOutput } from '@/shared/api';
 import { useSession } from 'next-auth/react';
 import { useState } from 'react';
-import { EditEventForm } from '@/features/edit-event';
+import { EventForm } from '@/shared/ui/form';
 
 type EventDetailProps = NonNullable<RouterOutput['event']['findUnique']>;
 
@@ -26,11 +26,10 @@ export const EventDetail = ({
     return (
       <div>
         <div className="px-4 sm:px-0 mb-6">
-          <h3 className="text-base font-semibold leading-7 text-gray-900">
-            Редактирование события
-          </h3>
+          <h3 className="text-base font-semibold leading-7 text-gray-900">Событие</h3>
         </div>
-        <EditEventForm
+        <EventForm
+          mode="edit"
           event={{ id, title, description, date }}
           onSuccess={handleEditSuccess}
           onCancel={() => setIsEditing(false)}
@@ -41,15 +40,17 @@ export const EventDetail = ({
   return (
     <div>
       <div className="px-4 sm:px-0">
-        <h3 className="text-base font-semibold leading-7 text-gray-900">Информация о событии</h3>
-        {isAuthor && (
-          <button
-            onClick={() => setIsEditing(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
-          >
-            Редактировать
-          </button>
-        )}
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold leading-7 text-gray-900">Информация о событии</h3>
+          {isAuthor && (
+            <button
+              onClick={() => setIsEditing(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+            >
+              Редактировать событие
+            </button>
+          )}
+        </div>
       </div>
       <div className="mt-6 border-t border-gray-100">
         <dl className="divide-y divide-gray-100">
